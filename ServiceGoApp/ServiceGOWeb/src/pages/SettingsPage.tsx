@@ -9,6 +9,7 @@ import { ApiError } from "../services/apiClient";
 import type { ConfiguracaoUsuario, DepreciacaoAlocacao, DepreciacaoModo, FuelType } from "../types/api";
 import { currency, dateOnly, parseNumber } from "../utils/format";
 import { hasPremiumAccess } from "../utils/plan";
+import { isDemoMode } from "../config/env";
 
 function SettingsIcon({
   kind,
@@ -345,14 +346,14 @@ export function SettingsPage() {
       <PageHeader
         title="Ajustes"
         description="Conta, plano, preferências e custo operacional usado no cálculo das corridas."
-        action={
+        action={isDemoMode ? undefined : (
           <button className="secondary-button" disabled={refreshingPlan} onClick={() => void onRefreshPlan()} type="button">
             <span className="button-icon" aria-hidden="true">
               <SettingsIcon kind="refresh" />
             </span>
             {refreshingPlan ? "Atualizando plano..." : "Atualizar plano"}
           </button>
-        }
+        )}
       />
 
       {error ? <div className="error-banner">{error}</div> : null}
@@ -367,6 +368,7 @@ export function SettingsPage() {
                 <div><span className="detail-label"><SettingsIcon kind="role" /> Perfil</span><strong>{session?.role ?? "-"}</strong></div>
                 <div><span className="detail-label"><SettingsIcon kind="user" /> Usuário</span><strong>{session?.userId ?? "-"}</strong></div>
               </div>
+              {!isDemoMode ? <>
               <div className="form-grid compact-grid">
                 <label className="field"><span>Senha atual</span><input type="password" value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></label>
                 <label className="field"><span>Nova senha</span><input type="password" value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} /></label>
@@ -379,6 +381,7 @@ export function SettingsPage() {
                   {savingPassword ? "Alterando..." : "Alterar senha"}
                 </button>
               </div>
+              </> : <div className="success-banner">Acesso direto da demonstração. Alterações de senha exigem uma conta real.</div>}
             </Panel>
 
             <Panel title="Plano" subtitle={isPremium ? "Recursos premium liberados" : "Assinatura necessária para recursos avançados"}>

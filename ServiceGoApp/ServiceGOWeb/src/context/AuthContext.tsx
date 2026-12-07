@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { authApi } from "../services/api";
 import { clearStoredSession, getStoredSession, setStoredSession } from "../services/storage";
 import type { LoginResponse } from "../types/api";
+import { isDemoMode } from "../config/env";
+import { buildDemoSession } from "../demo/demoSeed";
+import { getDemoProfileRole } from "../demo/demoStorage";
 
 interface AuthContextValue {
   isReady: boolean;
@@ -18,7 +21,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   const [session, setSession] = useState<LoginResponse | null>(null);
 
   useEffect(() => {
-    setSession(getStoredSession());
+    setSession(isDemoMode ? buildDemoSession(getDemoProfileRole()) : getStoredSession());
     setIsReady(true);
   }, []);
 
@@ -34,6 +37,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   }, []);
 
   const updatePlan = useCallback(async () => {
+    if (isDemoMode) return;
     if (!session?.token) {
       return;
     }

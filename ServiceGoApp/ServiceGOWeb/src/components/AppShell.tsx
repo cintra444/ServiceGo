@@ -1,6 +1,9 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { isDemoMode } from "../config/env";
+import { resetDemoState } from "../demo/demoStorage";
+import { notifyDataRefresh } from "../utils/dataRefresh";
 
 const navItems = [
   {
@@ -154,11 +157,26 @@ function NavIcon({
 
 export function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
+  const [demoSaved, setDemoSaved] = useState(false);
   const { session, logout } = useAuth();
   const isAdmin =
     session?.role === "ROLE_ADMINISTRADOR" || session?.role === "ADMINISTRADOR";
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdmin);
   const closeNav = () => setNavOpen(false);
+  useEffect(() => {
+    const onSaved = () => {
+      setDemoSaved(true);
+      window.setTimeout(() => setDemoSaved(false), 2600);
+    };
+    window.addEventListener("servicego:demo-saved", onSaved);
+    return () => window.removeEventListener("servicego:demo-saved", onSaved);
+  }, []);
+  const restoreDemo = () => {
+    if (!window.confirm("Restaurar os dados iniciais da demonstração? Todas as alterações feitas neste navegador serão removidas.")) return;
+    resetDemoState();
+    notifyDataRefresh();
+    window.location.assign("/dashboard");
+  };
 
   return (
     <div className={`app-shell ${navOpen ? "nav-open" : ""}`}>
@@ -213,9 +231,9 @@ export function AppShell() {
           <span>
             {session?.plan?.type === "PRO" ? "Plano Pro" : "Plano Free"}
           </span>
-          <button className="secondary-button" onClick={logout} type="button">
-            Sair
-          </button>
+          {isDemoMode ? <span className="demo-session-note">Acesso direto sem cadastro</span> : (
+            <button className="secondary-button" onClick={logout} type="button">Sair</button>
+          )}
         </div>
       </aside>
 
@@ -244,6 +262,13 @@ export function AppShell() {
           </div>
         </div>
 
+        {isDemoMode ? (
+          <div className="demo-notice" role="status">
+            <div><strong>Ambiente de demonstração</strong><span>Dados fictícios salvos apenas neste navegador.</span></div>
+            <button className="demo-reset-button" onClick={restoreDemo} type="button">Restaurar dados iniciais</button>
+          </div>
+        ) : null}
+        {isDemoMode && demoSaved ? <div className="demo-saved-toast" role="status">Alterações salvas neste navegador.</div> : null}
         <Outlet />
       </main>
     </div>

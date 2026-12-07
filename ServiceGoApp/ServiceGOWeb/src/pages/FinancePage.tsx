@@ -251,10 +251,6 @@ export function FinancePage() {
     void load();
   }, [load]);
 
-  useEffect(() => subscribeDataRefresh(() => {
-    void load();
-  }), [load]);
-
   useEffect(() => {
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
@@ -270,7 +266,9 @@ export function FinancePage() {
   }, [load]);
 
   const totals = useMemo(() => {
-    const receita = payments.reduce((sum, payment) => sum + Number(payment.amount ?? 0), 0);
+    const receita = payments
+      .filter((payment) => payment.status === "PAGO" || payment.status === "PAGO_PARCIAL")
+      .reduce((sum, payment) => sum + Number(payment.amount ?? 0), 0);
     const custo = expenses.reduce((sum, expense) => sum + Number(expense.amount ?? 0), 0);
     return { receita, custo, saldo: receita - custo };
   }, [payments, expenses]);
@@ -457,6 +455,11 @@ export function FinancePage() {
       setLoadingReport(false);
     }
   };
+
+  useEffect(() => subscribeDataRefresh(() => {
+    void load();
+    if (relatorio) void loadReport();
+  }), [load, relatorio, inicio, fim, veiculoId, session?.token, session?.userId]);
 
   return (
     <div className="page-stack">

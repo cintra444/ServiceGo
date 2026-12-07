@@ -125,6 +125,7 @@ export function DashboardPage() {
     const inProgress = data.trips.filter((trip) => trip.status === "EM_ANDAMENTO").length;
     const monthlyRevenue = data.payments
       .filter((payment) => {
+        if (payment.status !== "PAGO" && payment.status !== "PAGO_PARCIAL") return false;
         const reference = payment.paidAt ?? payment.dueAt;
         if (!reference) {
           return false;
